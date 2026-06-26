@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Guía 1 - Web Hosting y Bases de Datos</title>
+<style>
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: #f4f5f7;
+    margin: 0;
+    padding: 40px 20px;
+    color: #1f2933;
+  }
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.6rem;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    color: #6b7280;
+    margin-bottom: 28px;
+  }
+  .card {
+    background: white;
+    border-radius: 10px;
+    padding: 20px 24px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    margin-bottom: 20px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }
+  th, td {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 0.95rem;
+  }
+  th {
+    color: #6b7280;
+    font-weight: 600;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+  }
+  .status {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .status.ok { background: #dcfce7; color: #15803d; }
+  .status.error { background: #fee2e2; color: #b91c1c; }
+  .status.loading { background: #fef9c3; color: #854d0e; }
+  footer {
+    text-align: center;
+    color: #9ca3af;
+    font-size: 0.8rem;
+    margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>Guía N° 1: Web Hosting y Bases de Datos</h1>
+    <p class="subtitle">Front-end alojado en Cloudflare Pages — Base de datos en Supabase</p>
+
+    <div class="card">
+      <strong>Estado de la conexión:</strong>
+      <span id="status" class="status loading">Conectando...</span>
+    </div>
+
+    <div class="card">
+      <h3>Tabla: Departamento</h3>
+      <table>
+        <thead>
+          <tr><th>Código</th><th>Nombre</th><th>Director</th></tr>
+        </thead>
+        <tbody id="departamentos">
+          <tr><td colspan="3">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Tabla: Empleado</h3>
+      <table>
+        <thead>
+          <tr><th>DUI</th><th>Nombre</th><th>Profesión</th></tr>
+        </thead>
+        <tbody id="empleados">
+          <tr><td colspan="3">Sin registros aún</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <footer>Guatemala · Práctica académica · Universidad Don Bosco</footer>
+  </div>
+
+  <script>
+    // ⚠️ Reemplazá estos dos valores con los de TU proyecto Supabase
+    // (Project Settings → API → Project URL / anon public key)
+    const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+    const SUPABASE_ANON_KEY = "TU-ANON-KEY-AQUI";
+
+    async function cargarDatos() {
+      const statusEl = document.getElementById("status");
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/departamento?select=*`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const departamentos = await res.json();
+
+        statusEl.textContent = "Conectado ✓";
+        statusEl.className = "status ok";
+
+        const tbody = document.getElementById("departamentos");
+        tbody.innerHTML = departamentos
+          .map(
+            (d) =>
+              `<tr><td>${d.codigo}</td><td>${d.nombre}</td><td>${d.director}</td></tr>`
+          )
+          .join("");
+
+        // Empleados (puede estar vacía, está bien)
+        const resEmp = await fetch(`${SUPABASE_URL}/rest/v1/empleado?select=*`, {
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          },
+        });
+        const empleados = await resEmp.json();
+        const tbodyEmp = document.getElementById("empleados");
+        tbodyEmp.innerHTML = empleados.length
+          ? empleados
+              .map(
+                (e) =>
+                  `<tr><td>${e.dui}</td><td>${e.nombre}</td><td>${e.profesion ?? "-"}</td></tr>`
+              )
+              .join("")
+          : `<tr><td colspan="3">Sin registros aún</td></tr>`;
+      } catch (err) {
+        statusEl.textContent = "Error de conexión";
+        statusEl.className = "status error";
+        console.error(err);
+      }
+    }
+
+    cargarDatos();
+  </script>
+</body>
+</html>
